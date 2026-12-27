@@ -779,3 +779,64 @@ textarea {
     right: 1px;
   }
 }
+
+.search[hidden] {
+  display: none;
+}
+#logo {
+  margin-right: auto;
+}
+.start {
+  max-width: 660px;
+  margin: clamp(0px, 5vh, 56px) auto 0;
+}
+.start h1 {
+  font-size: 26px;
+  margin-bottom: 22px;
+}
+.drop {
+  width: 100%;
+  flex-direction: column;
+  gap: 0;
+  text-align: center;
+  border: 1px dashed #b9c2d0;
+  border-radius: 8px;
+  background: #fafbfd;
+  padding: clamp(40px, 8vh, 76px) 16px;
+}
+.drop:hover {
+  color: var(--text);
+  border-color: var(--blue);
+}
+.drop > span:first-child {
+  font-weight: 550;
+  font-size: clamp(15px, 2vw, 17px);
+}
+.drop small {
+  font-weight: 400;
+  margin: 6px auto 24px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.drop .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 23px;
+}
+.write {
+  color: var(--ink);
+  width: 100%;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 17px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.write svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.write:hover {
+  background: var(--pale);
+}

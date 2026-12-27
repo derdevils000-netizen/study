@@ -17,7 +17,6 @@ import {
   X,
 } from "lucide";
 import { extract, learn } from "./learn";
-import { samples, sampleGuide } from "./samples";
 
 const $ = (s) => document.querySelector(s);
 const main = $("main");
@@ -49,19 +48,28 @@ const safe = (s) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-const docs = JSON.parse(localStorage.getItem("moa") || "null") || [...samples];
+function readNotes() {
+  const stored = JSON.parse(localStorage.getItem("moa") || "null") ?? [];
+  // Earlier releases reserved themes 0–2 for undated, built-in notes.
+  const notes = stored.filter(
+    (note) => "date" in note || ![0, 1, 2].includes(note.theme),
+  );
+  if (notes.length !== stored.length) save(notes);
+  return notes;
+}
+const docs = readNotes();
 const guides = new WeakMap();
 function guide(doc) {
-  if (!guides.has(doc)) guides.set(doc, sampleGuide(doc) || learn(doc.text));
+  if (!guides.has(doc)) guides.set(doc, learn(doc.text));
   return guides.get(doc);
 }
 let page = "내 노트";
 let view = "list";
 let sortBy = "recent";
 let studying = false;
-function save() {
+function save(notes = docs) {
   try {
-    localStorage.setItem("moa", JSON.stringify(docs));
+    localStorage.setItem("moa", JSON.stringify(notes));
   } catch {
     alert("저장 공간이 부족합니다. 변경한 내용은 탭을 닫으면 사라집니다.");
   }
@@ -76,7 +84,7 @@ $("#help").onclick = () =>
   modal(
     "도움말",
     `<h3>파일 올리기</h3>
-    <p>‘파일 올리기’를 누르거나 노트 목록에 파일을 끌어다 놓으세요. PDF, DOCX, TXT, MD 파일을 한 번에 하나씩 올릴 수 있습니다. 용량은 20MB, 분량은 30만 자까지입니다.</p>
+    <p>‘파일 올리기’를 누르거나 화면에 파일을 끌어다 놓으세요. PDF, DOCX, TXT, MD 파일을 한 번에 하나씩 올릴 수 있습니다. 용량은 20MB, 분량은 30만 자까지입니다.</p>
     <p>스캔한 이미지나 암호가 걸린 문서는 읽을 수 없습니다. 글을 복사할 수 있다면 ‘직접 입력’에 붙여 넣으세요.</p>
     <h3>요약과 복습</h3>
     <p>노트를 열면 원문에서 고른 주요 문장이 나옵니다. ‘암기 카드’에서 답을 떠올려 보거나 ‘퀴즈’에서 직접 답을 써 볼 수 있습니다.</p>
@@ -94,14 +102,14 @@ function tile(doc) {
   const stamp =
     page === "학습 기록" && doc.opened
       ? new Date(doc.opened).toLocaleDateString("ko-KR") + " 열람"
-      : doc.date || "예시";
+      : doc.date;
   const excerpt = summary.find((line) => line !== doc.title) || doc.text;
   const quiz = doc.result
     ? "퀴즈 " + doc.result
     : "퀴즈 " + cards.length + "문제";
   return `<article class="tile">
     <button class="open" data-open="${i}">
-      <span class="meta"><span>${safe(doc.tag)}</span> · ${safe(stamp)}</span>
+      <span class="meta"><span>${safe(doc.tag)}</span>${stamp ? " · " + safe(stamp) : ""}</span>
       <strong>${safe(doc.title)}</strong>
       <span class="excerpt">${safe(excerpt.slice(0, 160))}</span>
     </button>
@@ -152,6 +160,21 @@ function home(next = page, keepSearch = false) {
   page = next;
   studying = false;
   if (!keepSearch) search.value = "";
+  $(".search").hidden = !docs.length;
+  if (!docs.length) {
+    search.value = "";
+    main.innerHTML = `<section class="start">
+      <h1>새 노트</h1>
+      <button class="drop" id="upload" aria-label="파일 올리기" aria-describedby="file-types">
+        <span>파일을 선택하거나 끌어다 놓으세요.</span>
+        <small id="file-types">PDF, DOCX, TXT, MD · 최대 20MB</small>
+        <span class="btn primary">${icon("upload")}파일 올리기</span>
+      </button>
+      <button class="write" id="paste">${icon("pen-line")}직접 입력${icon("chevron-right")}</button>
+    </section>`;
+    icons();
+    return;
+  }
   main.innerHTML = `<section class="library">
       <div class="bar">
         <h1></h1>
@@ -190,14 +213,16 @@ function home(next = page, keepSearch = false) {
       renderList();
     };
   }
-  $("#upload").onclick = () => file.click();
-  $("#paste").onclick = paste;
   renderList();
 }
-search.oninput = () => (studying ? home(page, true) : renderList());
+search.oninput = () => {
+  if (studying) home(page, true);
+  else if (docs.length) renderList();
+};
 document.addEventListener("keydown", (e) => {
   if (
     e.key === "/" &&
+    docs.length &&
     !dialog.open &&
     !e.ctrlKey &&
     !e.metaKey &&
@@ -211,6 +236,8 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
+  if (btn.id === "upload") return file.click();
+  if (btn.id === "paste") return paste();
   const { go, open, star, quiz, view: choice } = btn.dataset;
   if (go) home(go, !!btn.closest("nav"));
   if (choice) {
@@ -318,6 +345,7 @@ home();
 
 function study(doc, initialTab = 0) {
   studying = true;
+  $(".search").hidden = false;
   docs.splice(docs.indexOf(doc), 1);
   docs.unshift(doc);
   doc.opened = Date.now();
@@ -330,7 +358,7 @@ function study(doc, initialTab = 0) {
       ${bookmark(doc)}
       <button id="remove" aria-label="노트 삭제" title="노트 삭제">${icon("trash-2")}</button>
     </div>
-    <small>${safe(doc.tag)} · ${safe(doc.date || "예시")}</small>
+    <small>${safe(doc.tag)}${doc.date ? " · " + safe(doc.date) : ""}</small>
     <h1>${safe(doc.title)}</h1>
     <div class="tabs">${["핵심 요약", "암기 카드", "퀴즈", "원문"].map((label) => `<button>${label}</button>`).join("")}</div>
     <div class="panel"></div>
