@@ -1,9 +1,26 @@
 import { unzipSync, strFromU8 } from "fflate";
+function captions(source) {
+  const lines = [];
+  for (const block of source.replace(/\r\n?/g, "\n").split(/\n[ \t]*\n/)) {
+    const rows = block.trim().split("\n");
+    const time = rows.findIndex((row) =>
+      /^(?:\d+:)?\d{2}:\d{2}[.,]\d+\s+-->/.test(row),
+    );
+    if (time < 0) continue;
+    for (const row of rows.slice(time + 1)) {
+      const text = row.replace(/<[^>]*>/g, "").trim();
+      if (text && text !== lines.at(-1)) lines.push(text);
+    }
+  }
+  return lines.join("\n");
+}
+
 export async function extract(file) {
   if (file.size > 20 * 1024 * 1024)
     throw Error("20MB 이하의 파일을 선택해 주세요.");
   const ext = file.name.split(".").pop().toLowerCase();
   if (["txt", "md"].includes(ext)) return file.text();
+  if (["srt", "vtt"].includes(ext)) return captions(await file.text());
   const data = new Uint8Array(await file.arrayBuffer());
   if (ext === "docx") {
     const chunks = unzipSync(data, {
@@ -18,7 +35,8 @@ export async function extract(file) {
       .map((p) => p.textContent)
       .join("\n");
   }
-  if (ext !== "pdf") throw Error("PDF, DOCX, TXT, MD 파일을 선택해 주세요.");
+  if (ext !== "pdf")
+    throw Error("PDF, DOCX, TXT, MD, SRT, VTT 파일을 선택해 주세요.");
   const pdf = await import("pdfjs-dist");
   pdf.GlobalWorkerOptions.workerSrc = (
     await import("pdfjs-dist/build/pdf.worker.min.mjs?url")

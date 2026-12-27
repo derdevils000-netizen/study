@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { learn } from "./learn.js";
+import { extract, learn } from "./learn.js";
 
 test("keeps a short introductory definition after a heading, in source order", () => {
   const definition = "빛은 전자기파이다.";
@@ -52,4 +52,22 @@ test("short text still has a reversible blank, even when filtered", () => {
     assert.equal(card.question.replaceAll("[     ]", card.answer), text);
   }
   assert.deepEqual(learn("   "), { summary: [], cards: [] });
+});
+
+test("reads SRT and WebVTT without cue numbers, timestamps or repeated lines", async () => {
+  const srt = new File(
+    [
+      "1\r\n00:00:00,000 --> 00:00:01,100\r\n<b>첫 줄</b>\r\n\r\n2\r\n00:00:01,100 --> 00:00:03,400\r\n다음 줄",
+    ],
+    "수업.SRT",
+  );
+  const vtt = new File(
+    [
+      "WEBVTT\n\nNOTE private\n\nintro\n00:00.000 --> 00:01.100 align:start\n<c>첫 줄</c>\n\n00:01.100 --> 00:03.400\n첫 줄\n다음 줄",
+    ],
+    "강의.vtt",
+  );
+  for (const file of [srt, vtt]) {
+    assert.equal(await extract(file), "첫 줄\n다음 줄");
+  }
 });
