@@ -1,0 +1,16 @@
+{
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build --base=/study/",
+    "start": "vite --host 0.0.0.0"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/noto-sans-kr": "^6.0.0",
+    "fflate": "^0.8.4",
+    "lucide": "^1.96.0",
+    "pdfjs-dist": "^6.5.438",
+    "vite": "^8.4.6"
+  }
+}
