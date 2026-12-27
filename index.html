@@ -6,31 +6,79 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="data:," />
     <title>모아노트</title>
-    <script type="module" crossorigin src="/study/assets/index-CFoo_dV2.js"></script>
-    <link rel="stylesheet" crossorigin href="/study/assets/index-fGqcNoth.css">
+    <script type="module" crossorigin src="/study/assets/index-CD0vPUvo.js"></script>
+    <link rel="stylesheet" crossorigin href="/study/assets/index-DZPDEcqJ.css">
   </head>
   <body>
-    <header>
-      <div class="wrap top">
-        <button id="logo" data-go="내 노트">모아노트</button>
-        <label class="search">
-          <i data-lucide="search"></i>
-          <input
-            type="search"
-            placeholder="노트 검색"
-            aria-label="노트 검색"
-            autocomplete="off"
-          />
-          <kbd>/</kbd>
-        </label>
-        <button id="help">도움말</button>
+    <aside id="sidebar" aria-label="라이브러리 메뉴">
+      <div class="brand">
+        <button id="logo" data-go="내 노트">
+          <span><i data-lucide="book-open"></i></span>모아노트
+        </button>
+        <button id="hide-menu" aria-label="메뉴 닫기">
+          <i data-lucide="x"></i>
+        </button>
       </div>
+      <button class="new" data-new>
+        <i data-lucide="plus"></i>새 학습 자료
+      </button>
+      <button class="side-link" data-live>
+        <i data-lucide="mic"></i>실시간 수업
+      </button>
+      <div class="side-scroll">
+        <button class="side-link" data-go="내 노트" id="all">
+          <i data-lucide="book-open"></i>모든 자료
+        </button>
+        <div class="side-label">폴더<span id="folder-count"></span></div>
+        <div class="folders"></div>
+        <div class="side-label">최근 자료<span id="recent-count"></span></div>
+        <div class="recent"></div>
+      </div>
+      <button class="account" data-profile>
+        <span class="avatar"></span>
+        <span
+          ><b class="username"></b
+          ><small>자료는 이 브라우저에 저장됩니다</small></span
+        >
+      </button>
+    </aside>
+    <div id="shade"></div>
+    <header>
+      <button
+        id="show-menu"
+        aria-label="메뉴 열기"
+        aria-controls="sidebar"
+        aria-expanded="false"
+      >
+        <i data-lucide="menu"></i>
+      </button>
+      <div class="path">
+        <button data-go="내 노트">내 라이브러리</button
+        ><i data-lucide="chevron-right"></i>
+        <strong id="place">학습 공간</strong>
+      </div>
+      <label class="search" hidden>
+        <i data-lucide="search"></i>
+        <input
+          type="search"
+          placeholder="자료 검색"
+          aria-label="자료 검색"
+          autocomplete="off"
+        />
+      </label>
+      <button data-theme-toggle aria-label="다크 모드"></button>
+      <button class="avatar" data-profile aria-label="프로필 설정"></button>
     </header>
-    <main class="wrap"></main>
+    <main></main>
     <dialog aria-labelledby="dialog-title">
       <button id="close" aria-label="닫기"><i data-lucide="x"></i></button>
       <section></section>
     </dialog>
-    <input hidden id="file" type="file" accept=".pdf,.txt,.md,.docx" />
+    <input
+      hidden
+      id="file"
+      type="file"
+      accept=".pdf,.txt,.md,.docx,.vtt,.srt"
+    />
   </body>
 </html>
