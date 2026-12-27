@@ -39,19 +39,26 @@ export async function extract(file) {
   }
 }
 const ignore = new Set(
-  "있다 한다 된다 이다 있는 또는 대한 것은 통해 이를 위해 그리고 하는 매우 the and are for is that with this from".split(
-    " ",
-  ),
+  (
+    "이 그 것 수 등 때 및 있다 한다 된다 이다 있는 없는 또는 대한 것은 통해 이를 위해 " +
+    "그리고 하는 되는 매우 이런 또한 여러 다른 같은 가장 중요한 역할 과정 의미 말한다 " +
+    "a an the and or are for to at by in of on be is it that with this from was were"
+  ).split(" "),
 );
-function words(line) {
-  return (line.match(/[가-힣a-zA-Z0-9]+/g) || [])
-    .map((w) =>
-      w.replace(
-        /^([가-힣]{2,}?)(에서는|에서|으로|이다|은|는|을|를|이|가|의|와|과|에|로)$/,
-        "$1",
-      ),
-    )
-    .filter((w) => w.length > 1 && !ignore.has(w.toLowerCase()));
+const token = /[\p{L}\p{M}\p{N}]+/gu;
+const modifier = /(?:하는|되는|있는|없는)$/;
+function stem(word) {
+  if (ignore.has(word) || modifier.test(word)) return word;
+  return word.replace(
+    /^(.+?)(에서는|에서|으로|이다|이란|은|는|을|를|(?<=..)[이가의와과에로])$/u,
+    "$1",
+  );
+}
+function questionFor(line, answer) {
+  // Match the same token that supplied the answer, leaving its particle in place.
+  return line.replace(token, (word) =>
+    stem(word) === answer ? "[     ]" + word.slice(answer.length) : word,
+  );
 }
 export function learn(text) {
   const lines = [
@@ -64,7 +71,12 @@ export function learn(text) {
   ];
   const freq = new Map();
   const ranked = lines.map((line, i) => {
-    const terms = [...new Set(words(line))];
+    const terms = [...new Set((line.match(token) || []).map(stem))].filter(
+      (w) =>
+        !ignore.has(w.toLowerCase()) &&
+        !modifier.test(w) &&
+        !/[가-힣]다$/.test(w),
+    );
     terms.forEach((w) => freq.set(w, (freq.get(w) || 0) + 1));
     return { line, i, terms };
   });
@@ -76,22 +88,36 @@ export function learn(text) {
         Math.sqrt(terms.length || 1)) *
       (line.length < 12 ? 0.5 : 1);
   }
+  const intro = ranked
+    .slice(0, 3)
+    .find(
+      ({ line, terms }) =>
+        terms.length &&
+        ((/(?:은|는|란)\s/.test(line) && /다[.!?。]?$/.test(line)) ||
+          /\s(?:is|are)\s/i.test(line)),
+    );
+  if (intro) intro.score = Infinity;
   ranked.sort((a, b) => b.score - a.score);
+  const limit = Math.min(6, Math.max(2, Math.ceil(lines.length * 0.35)));
   const summary = ranked
-    .slice(0, Math.min(6, Math.max(2, Math.ceil(lines.length * 0.35))))
+    .slice(0, limit)
     .sort((a, b) => a.i - b.i)
     .map((x) => x.line);
   const cards = [],
     used = new Set();
   for (const { line, terms } of ranked) {
-    const answer =
-      terms.find((t) => !used.has(t)) ||
-      terms[0] ||
-      line.match(/[\p{L}\p{N}]+/u)?.[0];
+    const answer = terms.find((t) => !used.has(t)) || terms[0];
     if (!answer) continue;
     used.add(answer);
-    cards.push({ answer, question: line.replaceAll(answer, "[     ]"), line });
+    cards.push({ answer, question: questionFor(line, answer), line });
     if (cards.length === 10) break;
+  }
+  if (!cards.length) {
+    const line = lines.find((s) => /[\p{L}\p{N}]/u.test(s));
+    if (line) {
+      const answer = stem(line.match(token)[0]);
+      cards.push({ answer, question: questionFor(line, answer), line });
+    }
   }
   return { summary, cards };
 }

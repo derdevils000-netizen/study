@@ -8,6 +8,7 @@
   "private": true,
   "dependencies": {
     "@fontsource-variable/noto-sans-kr": "^6.0.0",
+    "@fontsource/gowun-batang": "^6.0.0",
     "fflate": "^0.8.4",
     "lucide": "^1.96.0",
     "pdfjs-dist": "^6.5.438",
